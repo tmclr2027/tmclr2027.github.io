@@ -1,0 +1,13 @@
+name = "tmclr-messages"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+SITE_ORIGIN = "https://tmclr2027.github.io"
+GITHUB_CLIENT_ID = "Ov23lisnVpL0x5fMPC9f"
+ADMIN_GITHUB_ID = "375385492"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tmclr-messages"
+database_id = "f63341e4-9db0-405a-a676-e0ca4d8b7834"
