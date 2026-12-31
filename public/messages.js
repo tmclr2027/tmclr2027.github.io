@@ -8,25 +8,41 @@
   const base = config.apiBase.replace(/\/$/, '');
   let challengeToken = '';
   let widgetId;
+  const submittedAt = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', hour12: true
+  });
   const entry = message => {
     const article = document.createElement('article');
+    const meta = document.createElement('div');
+    meta.className = 'message-meta';
     const heading = document.createElement('h3');
     const paragraph = document.createElement('p');
     heading.textContent = String(message.display_name || 'Anonymous');
+    meta.append(heading);
+    const date = new Date(Number(message.created_at));
+    if (date.getTime() > 0) {
+      const time = document.createElement('time');
+      time.dateTime = date.toISOString();
+      time.textContent = submittedAt.format(date) + ' (UTC+8)';
+      meta.append(time);
+    }
     paragraph.textContent = String(message.body || '');
-    article.append(heading, paragraph);
+    article.append(meta, paragraph);
     return article;
   };
   fetch(`${base}/api/messages`, { headers: { accept: 'application/json' } })
     .then(async response => { if (!response.ok) throw Error(); return response.json(); })
     .then(data => {
-      board.replaceChildren();
       const messages = Array.isArray(data.messages) ? data.messages : [];
       if (!messages.length) {
-        const empty = document.createElement('p');
-        empty.textContent = 'Approved messages from colleagues, students, and friends will appear here.';
-        board.append(empty);
-      } else messages.forEach(message => board.append(entry(message)));
+        board.querySelector('p').textContent = 'Approved messages from colleagues, students, and friends will appear here.';
+        return;
+      }
+      const count = document.createElement('h3');
+      count.className = 'message-count';
+      count.textContent = messages.length === 1 ? '1 Message' : `${messages.length} Messages`;
+      board.replaceChildren(count, ...messages.map(entry));
     })
     .catch(() => { board.querySelector('p').textContent = 'Messages are temporarily unavailable.'; });
   const script = document.createElement('script');

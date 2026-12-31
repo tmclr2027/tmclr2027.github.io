@@ -194,11 +194,26 @@ h3{font-size:23px;line-height:1.3}
 .tribute-photo-tile:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
 .tribute-stories{margin-top:76px;padding-top:42px;border-top:1px solid #a7bdd4}
 .tribute-stories h2{font-size:clamp(32px,3vw,44px);margin:0 0 24px}
-.tribute-message-board{min-height:225px;padding:34px;background:#fff;border-left:4px solid var(--blue);display:flex;align-items:center}
-.tribute-message-board p{max-width:520px;margin:0;font-family:Georgia,serif;font-size:23px;line-height:1.5;color:var(--muted)}
+.tribute-message-board{padding:clamp(22px,2.5vw,36px);background:#fff;color:var(--ink);overflow-wrap:anywhere}
+.tribute-message-board p{margin:0;font-size:16px;font-weight:400;line-height:1.55}
+.message-count{display:flex;align-items:center;gap:16px;margin:0;font-size:20px}
+.message-count::after{content:"";flex:1;border-top:1px solid var(--line)}
+.tribute-message-board article{padding:24px 0 24px 4%;border-bottom:1px solid var(--line)}
+.tribute-message-board article:last-child{padding-bottom:0;border-bottom:0}
+.message-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 14px;margin-bottom:10px}
+.message-meta h3{margin:0;font-size:16px;font-weight:700;color:var(--blue)}
+.message-meta time{font-size:14px;line-height:1.5;font-weight:400;color:#50627a}
+.tribute-message-board article p{white-space:pre-line}
 .tribute-invitation{max-width:none;margin:0 0 28px;font-size:19px;line-height:1.75;color:var(--ink)}
-@media(min-width:1200px){.tribute-invitation{white-space:nowrap}}
-@media(max-width:700px){.tribute-page-inner{padding:48px 24px 75px}.tribute-photo-grid{grid-template-columns:1fr 1fr;gap:12px}.tribute-stories{margin-top:55px;padding-top:30px}.tribute-message-board{min-height:180px;padding:25px}.tribute-message-board p{font-size:20px}.tribute-invitation{font-size:18px}}
+@media(max-width:700px){
+  .tribute-page-inner{padding:48px 24px 75px}
+  .tribute-photo-grid{grid-template-columns:1fr 1fr;gap:12px}
+  .tribute-stories{margin-top:55px;padding-top:30px}
+  .tribute-message-board{padding:20px 16px}
+  .tribute-message-board article{padding:20px 0}
+  .message-meta time{flex-basis:100%}
+  .tribute-invitation{font-size:18px}
+}
 @media(max-width:480px){.tribute-photo-grid{grid-template-columns:1fr}}
 @media(max-width:1100px){.invited-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.invited-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:38px 18px}}
@@ -286,11 +301,6 @@ h3{font-size:23px;line-height:1.3}
 
 .invited-card-luisa img{object-fit:cover;object-position:center}
 
-.tribute-message-board{display:block}
-.tribute-message-board article{padding:18px 0;border-bottom:1px solid var(--line)}
-.tribute-message-board article:last-child{border-bottom:0}
-.tribute-message-board article h3{margin:0 0 8px;font-size:20px}
-.tribute-message-board article p{margin:0;white-space:pre-wrap;font-family:inherit;font-size:18px}
 .message-form{max-width:720px;margin:32px 0;padding:28px;background:#fff}
 .message-form[hidden]{display:none}
 .message-form h3{margin:0 0 8px}
