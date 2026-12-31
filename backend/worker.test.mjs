@@ -41,37 +41,58 @@ test.after(() => { globalThis.fetch = originalFetch; });
 const message = { name: 'Test Visitor', message: 'A lovely symposium memory.', consent: true, turnstile: 'valid-test-token' };
 const submit = (body, requestOrigin = origin) => worker.fetch(new Request(`${host}/api/messages`, { method: 'POST', headers: { origin: requestOrigin, 'content-type': 'application/json', 'CF-Connecting-IP': '192.0.2.1' }, body: JSON.stringify(body) }), env);
 
-test('anonymous messages stay pending and hidden until administrator approval', async () => {
+test('moderation requires a signed-in, same-origin form with a valid CSRF token', async () => {
   let response = await submit(message);
   assert.equal(response.status, 201);
   assert.equal(rows[0].status, 'pending');
   response = await worker.fetch(new Request(`${host}/api/messages`), env);
+  assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
   assert.deepEqual((await response.json()).messages, []);
   assert.equal((await worker.fetch(new Request(`${host}/admin`), env)).status, 302);
 
   const login = await worker.fetch(new Request(`${host}/admin/login`), env);
+  assert.equal(login.headers.get('referrer-policy'), 'no-referrer');
   const stateCookie = login.headers.get('set-cookie').split(';')[0];
   const state = new URL(login.headers.get('location')).searchParams.get('state');
   const callback = await worker.fetch(new Request(`${host}/admin/callback?code=test&state=${state}`, { headers: { cookie: stateCookie } }), env);
   assert.equal(callback.status, 302);
+  assert.equal(callback.headers.get('referrer-policy'), 'no-referrer');
   const adminCookie = callback.headers.get('set-cookie').split(';')[0];
   const dashboard = await worker.fetch(new Request(`${host}/admin`, { headers: { cookie: adminCookie } }), env);
   assert.equal(dashboard.status, 200);
+  assert.equal(dashboard.headers.get('referrer-policy'), 'same-origin');
   const html = await dashboard.text();
   const csrf = html.match(/name="csrf" value="([^"]+)"/)[1];
-
-  response = await worker.fetch(new Request(`${host}/admin/message/${rows[0].id}`, { method: 'POST', headers: { origin: host, cookie: adminCookie }, body: new URLSearchParams({ csrf: 'wrong', action: 'approved' }) }), env);
-  assert.equal(response.status, 403);
-  response = await worker.fetch(new Request(`${host}/admin/message/${rows[0].id}`, { method: 'POST', headers: { origin: host, cookie: adminCookie }, body: new URLSearchParams({ csrf, action: 'approved' }) }), env);
-  assert.equal(response.status, 302);
-  response = await worker.fetch(new Request(`${host}/api/messages`), env);
-  assert.equal((await response.json()).messages.length, 1);
+  const path = html.match(/action="(\/admin\/message\/[^"]+)"/)[1];
+  const post = (action, headers = {}, token = csrf) => worker.fetch(new Request(host + path, {
+    method: 'POST', headers: { origin: host, cookie: adminCookie, ...headers },
+    body: new URLSearchParams({ csrf: token, action })
+  }), env);
+  const visible = async () => (await (await worker.fetch(new Request(`${host}/api/messages`), env)).json()).messages;
+  assert.equal((await post('approved', { cookie: '' })).status, 401);
+  for (const invalidOrigin of ['null', '', origin]) {
+    assert.equal((await post('approved', { origin: invalidOrigin })).status, 403);
+  }
+  assert.equal((await post('approved', {}, 'wrong')).status, 403);
+  assert.equal(rows[0].status, 'pending');
+  for (const action of ['approved', 'rejected', 'delete']) {
+    assert.ok(html.includes(`name="action" value="${action}"`));
+    response = await post(action);
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get('location'), host + '/admin');
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+    if (action === 'delete') assert.equal(rows.length, 0);
+    else assert.equal(rows[0].status, action);
+    assert.equal((await visible()).length, action === 'approved' ? 1 : 0);
+  }
 });
 
 test('submissions require correct origin, consent, size, and rate limit', async () => {
+  rows.length = 0;
   assert.equal((await submit(message, 'https://evil.example')).status, 403);
   assert.equal((await submit({ ...message, consent: false })).status, 400);
   assert.equal((await submit({ ...message, message: 'x'.repeat(9000) })).status, 413);
+  assert.equal((await submit(message)).status, 201);
   assert.equal((await submit(message)).status, 201);
   assert.equal((await submit(message)).status, 201);
   assert.equal((await submit(message)).status, 429);
